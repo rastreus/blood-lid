@@ -18,16 +18,15 @@ fn Canvas.open() -> Canvas needs { bloodkit.Mac, bloodkit.Metal } fails { bloodk
     let layer = bloodkit.Mac.make(bloodkit.Metal.layer_class())
     bloodkit.Metal.set_device(layer, device)
     bloodkit.Metal.set_format(layer, FORMAT)
-    let error: Option<bloodkit.Obj> = .None
-    let shader = bloodkit.text("${bloodkit.SHARED}$TINT")?
-    let .Some(lib) = bloodkit.Metal.library(device, shader, .None, mut error) else {
-        fail bloodkit.Broken { why: bloodkit.reason(error) }
-    }
-    defer bloodkit.Mac.release(lib)
+    errdefer bloodkit.Mac.release(device)
+    errdefer bloodkit.Mac.release(layer)
+    let state = bloodkit.fullscreen_pipeline(device, TINT, "tint", FORMAT)?
+    errdefer bloodkit.Mac.release(state)
+    let bits = bloodkit.buffer(device, (SIDE * SIDE + 7) / 8)?
     Canvas {
         layer, device, queue: bloodkit.Metal.queue(device), pass: bloodkit.RenderPass.new()
-        pipeline: bloodkit.pipeline(device, lib, "full_vertex", "tint", FORMAT, .Replace)?
-        buffer: bloodkit.buffer(device, (SIDE * SIDE + 7) / 8)?
+        pipeline: state
+        buffer: bits
     }
 }
 

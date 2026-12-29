@@ -11,6 +11,7 @@ Use Blood 0.0.25 and Xcode Command Line Tools on an Apple silicon Mac running
 macOS 15 or later. From the repository root, run
 
 ```sh
+(cd examples/viewer && blood pkg fetch)
 sh examples/viewer/build.sh
 open build/BloodLid.app
 ```
@@ -23,7 +24,7 @@ Escape or Command-Q closes the app.
 
 Like [Strata’s Surface](https://github.com/rastreus/strata/tree/main/ios/Surface),
 the viewer is a separate Blood package. [package.blood](package.blood) pins
-blood-lid at `19583eb` and BloodKit at `ea7c5f6` by full Git revision.
+blood-lid at `19583eb` and BloodKit at `e7c304b` by full Git revision.
 [package.lock](package.lock) records their content hashes and the toolchain’s
 `objc` package. A frozen build uses those sources even when you edit the library
 in the parent directory. The capability lists cover the packages’ own programs.
@@ -34,14 +35,41 @@ in the parent directory. The capability lists cover the packages’ own programs
    For larger pictures it samples the centre of each preview pixel in linear
    luminance. Each edit gives `blood_lid.dither` a fresh copy with seed 42.
 3. [metal.blood](metal.blood) uploads the packed bits to a shared Metal buffer.
-   BloodKit supplies the full-screen triangle, pipeline, render pass and pacing.
-   Its standard Picture pass draws only black and white, so this example uses
-   the underlying renderer. Several helpers are public by default in Blood
-   0.0.25. Recheck their visibility when updating the pins.
+   BloodKit commit `e7c304b` extracts `fullscreen_pipeline` from its plain
+   one-bit Picture path. The viewer previously repeated the shared prelude,
+   Metal library compilation, error handling and vertex selection. Now it
+   passes just TINT, the fragment name and BGRA8Unorm format and releases
+   the returned state on close. The viewer still owns packing, centring,
+   colour and pacing. Its bits continue across row boundaries, whereas
+   Picture starts each row on a byte boundary.
 4. [tint.blood](tint.blood) reads one bit per dot and picks ink or paper in
    a single fragment pass. The gradients follow [overlays.css](../../docs/overlays.css).
    Solaris uses the complement of its conic gradient for paper. Dots scale by
    whole screen pixels. An overlay change leaves the bit buffer alone.
+
+## Review an unpublished BloodKit pin
+
+Publish BloodKit first when releasing. Until then, use a disposable clone
+with the matching commit in a sibling `../bloodkit` checkout. From the
+blood-lid root on macOS run
+
+```sh
+review=$(mktemp -d)
+kit=$(cd ../bloodkit && pwd)
+git clone . "$review/blood-lid"
+(
+  set -e
+  cd "$review/blood-lid/examples/viewer"
+  sed -i '' "s|https://github.com/rastreus/bloodkit.git|file://$kit|" package.blood
+  blood pkg lock
+  git diff -- package.lock
+  sh test.sh
+)
+```
+
+Only the BloodKit URL should differ in the lock. Blood checks provenance
+against the URL, so fetch again when switching back to GitHub. Keep the
+committed manifests on HTTPS.
 
 ## Check and capture
 

@@ -17,7 +17,7 @@ Package {
             name: "bloodkit"
             source: .Git {
                 url: "https://github.com/rastreus/bloodkit.git"
-                rev: "ea7c5f64ba8772429fc9b15a5ca4adfaccbab489"
+                rev: "e7c304bec368ef3fbf7649f9e4f15c134d70f9a6"
             }
             allow_ffi: true
             caps: [.Env, .Stdio]

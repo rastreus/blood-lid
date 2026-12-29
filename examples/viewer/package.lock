@@ -12,8 +12,8 @@ Lock {
       name: "bloodkit"
       url: "https://github.com/rastreus/bloodkit.git"
       version: "0.1.0"
-      commit: "ea7c5f64ba8772429fc9b15a5ca4adfaccbab489"
-      hash: "blake3:3ad50fe4f8dd54b1eaae9074427bbda976b1aeb6e4920568ae5da39726011265"
+      commit: "e7c304bec368ef3fbf7649f9e4f15c134d70f9a6"
+      hash: "blake3:89883c220cc17ee1f554520cf155c78edfcec1a08358502dcdac10ffbd8d67fc"
       deps: ["objc"]
       caps: [.Env, .Stdio]
       allow_ffi: true
