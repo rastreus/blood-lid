@@ -1,0 +1,53 @@
+/* Every colour on this site is here. An overlay is two gradients over a black-and-white
+   picture. The paper multiplies, so it shows through white. The ink lightens, so it
+   fills black. No script reads or writes a pixel of it. */
+[data-overlay] { position: relative; isolation: isolate; overflow: hidden; }
+[data-overlay]::before,
+[data-overlay]::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: var(--spread, 0);
+  pointer-events: none;
+}
+[data-overlay]::before { background: var(--paper, none); mix-blend-mode: var(--blend, multiply); }
+[data-overlay]::after { background: var(--ink, none); mix-blend-mode: lighten; }
+
+/* The gradient in lid's README, stop for stop, under a veil that keeps its dark end bright enough to see. */
+[data-overlay="cosmic"] {
+  --paper: linear-gradient(#fff6, #fff6), linear-gradient(135deg, #2d1b69 0%, #5b2187 25%, #8b3a8f 50%, #c77dba 75%, #e8b4d0 100%);
+  --ink: linear-gradient(135deg, #0d0530, #2a0a45);
+}
+[data-overlay="aurora"] {
+  --paper: linear-gradient(165deg, #c9fff1, #58dccb 38%, #e983cd 74%, #ffd3b5);
+  --ink: linear-gradient(165deg, #0a1243, #2b0a40);
+}
+[data-overlay="blood"] {
+  --paper: radial-gradient(circle at 70% 25%, #ffe6d9, #ff5247 85%);
+  --ink: linear-gradient(200deg, #6a0014, #1d0207);
+}
+[data-overlay="sodium"] {
+  --paper: linear-gradient(180deg, #fff0b8, #ff9a2b);
+  --ink: linear-gradient(180deg, #2a1040, #5c1a2c);
+}
+[data-overlay="phosphor"] {
+  --paper: radial-gradient(circle, #dcffd2, #3fdd77 80%);
+  --ink: radial-gradient(circle, #06301b, #010d06 80%);
+}
+[data-overlay="cyanotype"] {
+  --paper: linear-gradient(150deg, #f7fbf4, #d3e8ee);
+  --ink: linear-gradient(150deg, #1553a0, #062a5e);
+}
+[data-overlay="riso"] {
+  --paper: linear-gradient(90deg, #fff6d6, #ffe0e6);
+  --ink: linear-gradient(125deg, #ff3b7b 15%, #3450e0 85%);
+}
+[data-overlay="lagoon"] {
+  --paper: linear-gradient(20deg, #ffb08a, #ffe9c9);
+  --ink: linear-gradient(20deg, #3a1747, #0b5a60);
+}
+/* One layer. Difference fills black with the gradient and white with its opposite. */
+[data-overlay="solaris"] {
+  --paper: conic-gradient(from 210deg, #8a1500, #6b3d00, #00503f, #0b2c96, #5a0a86, #8a1500);
+  --blend: difference;
+}

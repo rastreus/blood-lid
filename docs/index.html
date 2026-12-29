@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>blood-lid — Black and white in Wasm, colour in CSS</title>
+  <meta name="description" content="Dither a picture with fifteen algorithms written in Blood and compiled to WebAssembly, then colour it with nothing but CSS gradients.">
+  <link rel="icon" href="drop.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="overlays.css">
+  <link rel="stylesheet" href="site.css">
+  <link rel="modulepreload" href="lid.js">
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <main>
+    <section class="demo" aria-label="Demo">
+      <header>
+        <h1><span>blood-lid</span></h1>
+        <nav aria-label="Main">
+          <a href="#algorithms">Algorithms</a>
+          <a href="#colour">Colour</a>
+          <a href="https://github.com/rastreus/blood-lid">GitHub</a>
+        </nav>
+      </header>
+
+      <div class="stage">
+        <div class="plate" id="plate" data-overlay="cosmic">
+          <img class="pixels" id="still" src="still.png" width="450" height="450" alt="Norm, a small round creature, waves from inside a space helmet">
+          <canvas id="picture" aria-hidden="true"></canvas>
+        </div>
+      </div>
+
+      <div class="pitch">
+        <p><strong>Black and white in Wasm. Colour in CSS.</strong>
+          <a href="https://blood-lang.org">Blood</a> reduces the picture to black and white dots.
+          Two gradients lie on top, and the browser blends them in as it draws.</p>
+      </div>
+
+      <form id="controls" autocomplete="off">
+        <fieldset>
+          <legend>Picture</legend>
+          <div class="choices" id="pictures">
+            <label><input type="radio" name="picture" value="norm" checked><span class="tile" style="background-image:url(samples/norm.png)"></span><span>Norm</span></label>
+            <label><input type="radio" name="picture" value="wave"><span class="tile" style="background-image:url(samples/wave.png)"></span><span>Wave</span></label>
+            <label><input type="radio" name="picture" value="athlete"><span class="tile" style="background-image:url(samples/athlete.png)"></span><span>Marble</span></label>
+            <label><input type="radio" name="picture" value="earthrise"><span class="tile" style="background-image:url(samples/earthrise.png)"></span><span>Earthrise</span></label>
+            <label class="yours"><input type="file" id="file" accept="image/*" aria-label="Your picture"><span class="tile" aria-hidden="true">+</span><span aria-hidden="true">Yours</span></label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="algorithm">Algorithm</label>
+          <div class="picker">
+            <select id="algorithm"><option>floyd-steinberg</option></select>
+            <button type="button" id="previous" aria-label="Previous algorithm">←</button>
+            <button type="button" id="next" aria-label="Next algorithm">→</button>
+          </div>
+        </div>
+
+        <div class="pair">
+          <div class="field">
+            <label for="dot">Dot <output id="dot-value"></output></label>
+            <input type="range" id="dot" min="1" max="8" value="2">
+          </div>
+          <div class="field">
+            <label for="palette">Shuffled palette <output id="palette-value"></output></label>
+            <input type="range" id="palette" min="2" max="64" value="16" disabled>
+          </div>
+        </div>
+
+        <fieldset>
+          <legend>Overlay</legend>
+          <div class="choices" id="overlays"></div>
+        </fieldset>
+
+        <div class="actions">
+          <button type="button" id="save">Save PNG</button>
+          <p class="mono" id="status">Loading</p>
+        </div>
+      </form>
+    </section>
+
+    <section class="wide" id="algorithms">
+      <h2>One picture, fifteen ways</h2>
+      <p>These are lid’s algorithms, ported to Blood. Pick one to see it large.</p>
+      <div class="sheet" id="sheet" data-overlay="cosmic"></div>
+    </section>
+
+    <section class="wide split" id="colour">
+      <h2>The colour never touches a pixel</h2>
+      <div class="strip" id="strip"></div>
+      <div>
+        <p>An overlay is CSS and nothing else. The paper gradient multiplies into the white dots
+          and the ink gradient lightens the black ones. These are nine copies
+          of one black and white file.</p>
+        <p>lid’s README tints with <code>mix-blend-mode: color</code>. That keeps the brightness of what
+          is underneath, so dots of pure black and pure white stay as they were.
+          Cosmic purple uses lid’s gradient with this pair of blends.</p>
+      </div>
+      <div>
+        <pre tabindex="0" aria-label="CSS for this overlay"><code id="css"></code></pre>
+        <button type="button" id="copy">Copy CSS</button>
+      </div>
+    </section>
+
+    <section class="wide split" id="use">
+      <div>
+        <h2>Take it with you</h2>
+        <p>Copy <a href="lid.js">lid.js</a> and <a href="lid.wasm">lid.wasm</a> into your site.
+          The module is 34&nbsp;KB and imports nothing.</p>
+        <p>The same code runs as a command and as a Blood library. Tests hold the browser’s
+          pixels to the command’s, and the command’s to lid’s.</p>
+        <p><a href="https://github.com/rastreus/blood-lid#build-and-run">Build and run blood-lid</a></p>
+      </div>
+      <div class="codes">
+        <div>
+          <h3>JavaScript</h3>
+          <pre tabindex="0" aria-label="JavaScript example"><code>import { load } from "./lid.js";
+
+const lid = await load();
+lid.dither(imageData, { algorithm: "atkinson" });
+context.putImageData(imageData, 0, 0);</code></pre>
+        </div>
+        <div>
+          <h3>Command line</h3>
+          <pre tabindex="0" aria-label="Command line example"><code>blood-lid photo.png -o dots.png -a atkinson</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wide">
+      <p>Ported from Norm’s <a href="https://github.com/77smith-norm/lid">lid</a>, inspired by
+        <a href="https://tildegit.org/sloum/lid">sloum’s Lid</a>. Russell Dillin,
+        <a href="https://github.com/rastreus/blood-lid/blob/main/LICENSE">MIT</a>.</p>
+      <p>Pictures: Norm’s portrait from lid.
+        <a href="https://www.metmuseum.org/art/collection/search/45434">Under the Wave off Kanagawa</a> by Hokusai and
+        <a href="https://www.metmuseum.org/art/collection/search/248579">Marble head of an athlete</a>, The Met, CC0.
+        <a href="https://images.nasa.gov/details/as08-14-2383">Earthrise</a>, NASA.</p>
+    </div>
+  </footer>
+</body>
+</html>
