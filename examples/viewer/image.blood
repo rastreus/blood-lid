@@ -1,0 +1,55 @@
+namespace viewer
+
+const SIDE: u64 = 540
+
+fn load_png(path: str) -> blood_lid.Image needs { std.sys.Fs } fails { bloodkit.Broken } {
+    let data = std.sys.Fs.read(path) catch { _ => fail bloodkit.Broken { why: "Cannot read PNG" } }
+    let img = blood_lid.decode_png(data) catch {
+        blood_lid.Invalid { why } => fail bloodkit.Broken { why }
+    }
+    if std.num.max(img.width, img.height) <= SIDE { return img }
+    fit(img, SIDE)
+}
+
+/// Sample the centres of preview pixels before diffusion, keeping the source plane for edits.
+fn fit(img: blood_lid.Image, side: u64) -> blood_lid.Image {
+    let longest = std.num.max(img.width, img.height)
+    let width = std.num.max(1u64, img.width * side / longest)
+    let height = std.num.max(1u64, img.height * side / longest)
+    let pixels: Vec<f32> = Vec.with_capacity(width * height)
+    for y in 0..height {
+        let row = (2 * y + 1) * img.height / (2 * height) * img.width
+        for x in 0..width {
+            pixels.push(img.pixels[row + (2 * x + 1) * img.width / (2 * width)])
+        }
+    }
+    blood_lid.Image { width, height, pixels }
+}
+
+fn picture(source: blood_lid.Image, name: str, size: u64) -> Vec<u8> fails { bloodkit.Broken } {
+    let img = blood_lid.Image { width: source.width, height: source.height, pixels: source.pixels.clone() }
+    blood_lid.dither(mut img, algorithm: name.clone(), palette_size: size) catch {
+        blood_lid.Invalid { why } => fail bloodkit.Broken { why }
+    }
+    let bits: Vec<u8> = []
+    for i in 0..img.pixels.len() {
+        if i % 8 == 0 { bits.push(0) }
+        if img.pixels[i] == 1.0 { bits[i / 8] |= 128u8 >> (i % 8).to_u8() }
+    }
+    bits
+}
+
+test "preview keeps a thin image and samples its centre" {
+    let img = blood_lid.Image { width: 3, height: 1, pixels: [0.0, 0.5, 1.0] }
+    let tiny = fit(img, 1)
+    assert tiny.width == 1 && tiny.height == 1 && tiny.pixels[0] == 0.5
+}
+
+test "each edit starts from the original grey and packs the last partial byte" {
+    let img = blood_lid.Image { width: 3, height: 1, pixels: [1.0, 0.2, 1.0] }
+    for name in move blood_lid.algorithms() {
+        let bits = picture(img, name, 4)?
+        assert bits.len() == 1 && bits[0] & 160 == 160
+        assert img.pixels[1] == 0.2
+    }
+}

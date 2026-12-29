@@ -1,0 +1,27 @@
+Package {
+    name: "viewer"
+    version: "0.1.0"
+    toolchain: "0.0.25"
+    entry: "viewer.main"
+    caps: [.Env, .Stdio, .Fs]
+    deps: [
+        Dep {
+            name: "blood_lid"
+            source: .Git {
+                url: "https://github.com/rastreus/blood-lid.git"
+                rev: "19583eb895ac5762b715841013e5d72910f2ab41"
+            }
+            caps: [.Env, .Stdio, .Fs]
+        }
+        Dep {
+            name: "bloodkit"
+            source: .Git {
+                url: "https://github.com/rastreus/bloodkit.git"
+                rev: "ea7c5f64ba8772429fc9b15a5ca4adfaccbab489"
+            }
+            allow_ffi: true
+            caps: [.Env, .Stdio]
+        }
+        Dep { name: "objc", source: .Blood, allow_ffi: true }
+    ]
+}
