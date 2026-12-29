@@ -1,0 +1,78 @@
+namespace viewer
+
+fn overlays() -> Vec<str> { ["None", "Cosmic", "Aurora", "Blood", "Sodium", "Phosphor", "Cyanotype", "Riso", "Lagoon", "Solaris"] }
+
+const TINT: str = r#"
+float3 rgb(uint c) { return float3(c >> 16, (c >> 8) & 255, c & 255) / 255.; }
+float3 ramp(uint a, uint b, float t) { return mix(rgb(a), rgb(b), saturate(t)); }
+
+// CSS angles run clockwise from twelve. Project onto the line through the centre.
+float linearAt(float2 p, float2 size, float degrees) {
+    float a = degrees * M_PI_F / 180.;
+    float2 d = float2(sin(a), -cos(a));
+    return .5 + dot(p - .5 * size, d) / dot(size, abs(d));
+}
+float radial(float2 p, float2 size, float2 centre) {
+    return length(p - centre * size) / length(max(centre, 1. - centre) * size);
+}
+
+float3 colour(float2 p, float2 size, bool white, uint mode) {
+    switch (mode) {
+    case 1: {
+        float t = linearAt(p,size,135);
+        if (!white) return ramp(0x0d0530,0x2a0a45,t);
+        uint stops[] = {0x2d1b69,0x5b2187,0x8b3a8f,0xc77dba,0xe8b4d0};
+        uint i = min(uint(t*4),3u);
+        return mix(ramp(stops[i],stops[i+1],t*4-i),float3(1),.4);
+    }
+    case 2: {
+        float t = linearAt(p,size,165);
+        if (!white) return ramp(0x0a1243,0x2b0a40,t);
+        if (t < .38) return ramp(0xc9fff1,0x58dccb,t/.38);
+        if (t < .74) return ramp(0x58dccb,0xe983cd,(t-.38)/.36);
+        return ramp(0xe983cd,0xffd3b5,(t-.74)/.26);
+    }
+    case 3: return white ? ramp(0xffe6d9,0xff5247,radial(p,size,float2(.7,.25))/.85)
+                         : ramp(0x6a0014,0x1d0207,linearAt(p,size,200));
+    case 4: return white ? ramp(0xfff0b8,0xff9a2b,p.y/size.y) : ramp(0x2a1040,0x5c1a2c,p.y/size.y);
+    case 5: {
+        float t = radial(p,size,float2(.5))/.8;
+        return white ? ramp(0xdcffd2,0x3fdd77,t) : ramp(0x06301b,0x010d06,t);
+    }
+    case 6: {
+        float t = linearAt(p,size,150);
+        return white ? ramp(0xf7fbf4,0xd3e8ee,t) : ramp(0x1553a0,0x062a5e,t);
+    }
+    case 7: {
+        float3 ink = ramp(0xff3b7b,0x3450e0,(linearAt(p,size,125)-.15)/.7);
+        return white ? max(ink,ramp(0xfff6d6,0xffe0e6,p.x/size.x)) : ink;
+    }
+    case 8: {
+        float t = linearAt(p,size,20);
+        return white ? ramp(0xffb08a,0xffe9c9,t) : ramp(0x3a1747,0x0b5a60,t);
+    }
+    case 9: {
+        float2 v = p - .5*size;
+        float t = fract(atan2(v.x,-v.y)/(2*M_PI_F) - 210./360.) * 5;
+        uint stops[] = {0x8a1500,0x6b3d00,0x00503f,0x0b2c96,0x5a0a86,0x8a1500};
+        uint i = min(uint(t),4u);
+        float3 ink = ramp(stops[i],stops[i+1],t-i);
+        return white ? 1.-ink : ink;
+    }
+    default: return float3(white ? 1. : 0.);
+    }
+}
+
+struct Params { uint2 size; uint mode; uint side; };
+fragment float4 tint(Full in [[stage_in]], constant Params &f [[buffer(0)]],
+                     const device uchar *bits [[buffer(1)]]) {
+    uint zoom = max(1u, f.side / max(f.size.x,f.size.y));
+    uint2 extent = f.size * zoom;
+    float2 p = in.at.xy - float2((f.side - extent)/2);
+    if (any(p < 0.) || any(p >= float2(extent))) return float4(0,0,0,1);
+    uint2 q = uint2(p) / zoom;
+    uint i = q.y * f.size.x + q.x;
+    bool white = (bits[i/8] >> (7-i%8)) & 1;
+    return float4(colour(p,float2(extent),white,f.mode),1);
+}
+"#

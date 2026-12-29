@@ -1,0 +1,68 @@
+namespace viewer
+
+// BGRA8Unorm. The shader writes the CSS channel values directly.
+const FORMAT: u64 = 80
+
+struct Canvas {
+    layer: bloodkit.Obj
+    device: bloodkit.Obj
+    queue: bloodkit.Obj
+    pass: bloodkit.RenderPass
+    pipeline: bloodkit.Obj
+    buffer: bloodkit.SharedBuffer
+    errors: u64 = 0
+}
+
+fn Canvas.open() -> Canvas needs { bloodkit.Mac, bloodkit.Metal } fails { bloodkit.Broken } {
+    let .Some(device) = bloodkit.Metal.device() else { fail bloodkit.Broken { why: "No Metal device" } }
+    let layer = bloodkit.Mac.make(bloodkit.Metal.layer_class())
+    bloodkit.Metal.set_device(layer, device)
+    bloodkit.Metal.set_format(layer, FORMAT)
+    let error: Option<bloodkit.Obj> = .None
+    let shader = bloodkit.text("${bloodkit.SHARED}$TINT")?
+    let .Some(lib) = bloodkit.Metal.library(device, shader, .None, mut error) else {
+        fail bloodkit.Broken { why: bloodkit.reason(error) }
+    }
+    defer bloodkit.Mac.release(lib)
+    Canvas {
+        layer, device, queue: bloodkit.Metal.queue(device), pass: bloodkit.RenderPass.new()
+        pipeline: bloodkit.pipeline(device, lib, "full_vertex", "tint", FORMAT, .Replace)?
+        buffer: bloodkit.buffer(device, (SIDE * SIDE + 7) / 8)?
+    }
+}
+
+fn Canvas.close(c: Canvas) needs { bloodkit.Mac } {
+    bloodkit.Mac.release(c.buffer.handle)
+    bloodkit.Mac.release(c.pipeline)
+    bloodkit.Mac.release(c.pass.descriptor)
+    bloodkit.Mac.release(c.queue)
+    bloodkit.Mac.release(c.layer)
+    bloodkit.Mac.release(c.device)
+}
+
+fn Canvas.update(c: Canvas, source: blood_lid.Image, name: str, size: u64) needs { bloodkit.Metal } fails { bloodkit.Broken } {
+    let bits = picture(source, name, size)?
+    let _ = bloodkit.Metal.copy_bytes(c.buffer.contents, bits, bits.len())
+}
+
+fn Canvas.show(mut c: Canvas, source: blood_lid.Image, overlay: u64, side: u64) -> bool needs { bloodkit.Mac, bloodkit.Metal } {
+    let .Some(drawable) = bloodkit.Metal.drawable(c.layer) else { return false }
+    let cmd = bloodkit.Mac.retain(bloodkit.Metal.commands(c.queue))
+    defer bloodkit.Mac.release(cmd)
+    let e = c.pass.begin(cmd, bloodkit.Metal.texture(drawable))
+    bloodkit.Metal.set_target(c.pass.color, .None)
+    let params = bloodkit.Sheet {
+        width: source.width.to_u32(), height: source.height.to_u32()
+        row: overlay.to_u32(), scale: side.to_u32()
+    }
+    bloodkit.Metal.fragment_sheet(e, params, std.mem.size_of<bloodkit.Sheet>(), 0)
+    bloodkit.Metal.fragment_buffer(e, c.buffer.handle, 0, 1)
+    bloodkit.fill(e, c.pipeline)
+    bloodkit.Metal.end(e)
+    bloodkit.Metal.present(cmd, drawable, 1.0 / bloodkit.TARGET_FPS)
+    bloodkit.Metal.commit(cmd)
+    // A single immutable picture between edits. Finish before allowing another upload.
+    bloodkit.Metal.wait(cmd)
+    if bloodkit.Metal.status(cmd) == bloodkit.STATUS_ERROR { c.errors += 1 }
+    true
+}
