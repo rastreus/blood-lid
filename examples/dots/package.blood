@@ -1,0 +1,17 @@
+Package {
+    name: "dots"
+    version: "0.1.0"
+    toolchain: "0.0.25"
+    entry: "dots.main"
+    caps: [.Env, .Stdio, .Fs]
+    deps: [
+        Dep {
+            name: "blood_lid"
+            source: .Git {
+                url: "https://github.com/rastreus/blood-lid.git"
+                rev: "19583eb895ac5762b715841013e5d72910f2ab41"
+            }
+            caps: [.Env, .Stdio, .Fs]
+        }
+    ]
+}
