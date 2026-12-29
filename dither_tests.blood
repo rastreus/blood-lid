@@ -29,3 +29,39 @@ test "all algorithms handle a single white pixel" {
         assert img.pixels[0] == 1.0
     }
 }
+
+// lid 1.1.0, Mulberry32 seed 42, palette 4. Pack the output MSB first.
+// All fifteen patterns differ, including the two shuffled traversals.
+test "odd width and clipped diffusion taps match lid on a 9 by 7 plane" {
+    let expected: Vec<(str, u64)> = [
+        ("random", 0x004f0e11308b0b51),
+        ("bayer-0", 0x55571f75575d59d5),
+        ("bayer-1", 0x66772673366f1a77),
+        ("bayer-2", 0x787f3e3f1a59185c),
+        ("bayer-3", 0x7fbf5ffff6dbdeff),
+        ("bayer-4", 0x7fffffffffffdfff),
+        ("shuffled-bayer-2", 0x001f0e7332494ad5),
+        ("shuffled-bayer-4", 0x001f1e7336494ad5),
+        ("floyd-steinberg", 0x005f167336495ad5),
+        ("atkinson", 0x001f1e71324b4af5),
+        ("jarvis-judice-ninke", 0x001f3e7136494add),
+        ("stucki", 0x001f367336494add),
+        ("sierra-2row", 0x001f2e7336494ad5),
+        ("sierra-3row", 0x001f0e7336494ad5),
+        ("burkes", 0x001f2e7336494add),
+    ]
+    assert algorithms().len() == expected.len()
+    for pair in move expected {
+        let (name, bits) = pair
+        let pixels: Vec<f32> = []
+        for i in 0..63 { pixels.push(((i * i + 2 * i + 13) % 251).to_f32() / 250.0) }
+        let img = Image { width: 9, height: 7, pixels }
+        dither(mut img, algorithm: name, palette_size: 4)?
+        let actual: u64 = 0
+        for p in img.pixels {
+            assert p == 0.0 || p == 1.0
+            actual = actual * 2 + p.to_u64()
+        }
+        assert actual == bits
+    }
+}
