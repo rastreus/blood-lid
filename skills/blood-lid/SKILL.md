@@ -27,9 +27,10 @@ If Blood is absent, download and inspect the installer on macOS or Linux
 before running it. If just the pin is missing, run the last two commands.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh -o /tmp/install-blood.sh
-less /tmp/install-blood.sh
-sh /tmp/install-blood.sh
+installer=$(mktemp)
+curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh -o "$installer"
+less "$installer"
+sh "$installer"
 blood toolchain install 0.0.25
 blood --version
 ```
@@ -51,9 +52,11 @@ takes input and output paths. Keep them distinct as the output is overwritten.
 
 ```sh
 mkdir ../dots
-cp examples/dots/{main.blood,package.blood,package.lock} ../dots/
+cp examples/dots/main.blood examples/dots/package.blood examples/dots/package.lock ../dots/
 (
+  set -e
   cd ../dots
+  blood pkg fetch
   blood --frozen check dots.main
   blood --frozen lint main.blood
   BLOOD_NO_VERDICT_CACHE=1 blood --frozen test
@@ -64,6 +67,8 @@ cp examples/dots/{main.blood,package.blood,package.lock} ../dots/
 cmp build/reference.png build/dots.png
 ```
 
+Run `blood pkg fetch` before frozen commands on each new machine or cache.
+A lockfile alone leaves Blood without a package provenance receipt.
 Expect one passing consumer test and silent cmp. Both commands use random
 with seed 42 and the same PNG encoder. The test checks the decoded plane.
 Run the check and lint with the targets shown. Untargeted checks can follow
@@ -109,6 +114,7 @@ Use the root commands above for the inner loop. Run `./test.sh` for native
 debug and release, live lid comparison, Wasm parity and Chrome. See
 [AGENTS.md](../../AGENTS.md) for prerequisites and the API. After library
 changes rebuild with `sh wasm/build.sh` and commit docs/lid.wasm.
-For the separate Mac viewer run `sh examples/viewer/test.sh` on an unlocked
+For the separate Mac viewer run `(cd examples/viewer && blood pkg fetch)`
+then `sh examples/viewer/test.sh` on an unlocked
 Apple silicon Mac with macOS 15+ and Xcode Command Line Tools. Its own
 lockfile selects both libraries.
