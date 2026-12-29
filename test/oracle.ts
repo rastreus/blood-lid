@@ -1,10 +1,10 @@
 // Run the actual lid v1.1.0 modules. Stage them next to the test-only pngjs
 // dependency because lid's package.json omits it. Never modify the checkout.
 import assert from "node:assert/strict";
-import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { PNG } from "pngjs";
 import { formats } from "./formats";
+import { mulberry32, noise } from "./inputs";
 
 const lid = resolve(process.env.LID_DIR ?? "../lid");
 const dir = mkdtempSync(join(import.meta.dir, ".oracle-"));
@@ -16,15 +16,6 @@ function run(...args: string[]) {
   const proc = Bun.spawnSync([bin, ...args]);
   assert.equal(proc.exitCode, 0, proc.stderr.toString());
   return proc.stdout.toString();
-}
-
-function mulberry32(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 try {
@@ -70,11 +61,7 @@ try {
   }
 
   const gradient = fixture("gradient");
-  const color = join(dir, 'odd "RGBA".png');
-  const png = new PNG({ width: 83, height: 57 });
-  const draw = mulberry32(7005);
-  for (let i = 0; i < png.data.length; i++) png.data[i] = Math.floor(draw() * 256);
-  writeFileSync(color, PNG.sync.write(png));
+  const color = noise(dir);
   const extra = formats(dir);
   for (const name of ALGORITHM_NAMES) {
     const start = live;

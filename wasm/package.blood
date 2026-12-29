@@ -1,0 +1,5 @@
+Package {
+    name: "lid_wasm"
+    deps: [Dep { name: "blood_lid", source: .Path { path: "../lib" } }]
+    ffi: Ffi { symbols: ["lid_*"] }
+}

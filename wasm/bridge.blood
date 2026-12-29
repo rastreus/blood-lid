@@ -1,0 +1,43 @@
+// The browser's door to the library. One RGBA buffer, allocated by the caller
+// with blood_alloc, carries the picture in and the dots out.
+namespace lid_wasm
+
+/// Write the name of algorithm `index` as UTF-8 and return its length, or 0 past the last.
+@export("lid_algorithm")
+pub fn algorithm(index: u32, mut out: [u8]) -> u32 {
+    let names = blood_lid.algorithms()
+    if index.to_u64() >= names.len() { return 0 }
+    let name = std.bytes.of_str(names[index.to_u64()])
+    if name.len() > out.len() { return 0 }
+    for i in 0..name.len() { out[i] = name[i] }
+    name.len().to_u32()
+}
+
+/// Replace 8-bit sRGB pixels with opaque black and white. Return 0, or 1 for a bad
+/// algorithm, size or palette. Weights and rounding match decode_png and alpha is ignored.
+@export("lid_dither")
+pub fn run(mut rgba: [u8], width: u32, height: u32, algorithm: u32, palette_size: u32, seed: u32) -> i32 {
+    let names = blood_lid.algorithms()
+    let count = width.to_u64() * height.to_u64()
+    if algorithm.to_u64() >= names.len() || rgba.len() != count * 4 { return 1 }
+    let lut: Vec<f64> = []
+    for i in 0..256 { lut.push(blood_lid.linear(i.to_f64() / 255.0)) }
+    let pixels = Vec.with_capacity<f32>(count)
+    for i in 0..count {
+        let r = lut[rgba[i * 4].to_u64()]
+        let g = lut[rgba[i * 4 + 1].to_u64()]
+        let b = lut[rgba[i * 4 + 2].to_u64()]
+        pixels.push((0.2126 * r + 0.7152 * g + 0.0722 * b).to_f32())
+    }
+    let img = blood_lid.Image { width: width.to_u64(), height: height.to_u64(), pixels }
+    let done = try blood_lid.dither(mut img, algorithm: names[algorithm.to_u64()].clone(), palette_size: palette_size.to_u64(), seed: seed)
+    if done.is_err() { return 1 }
+    for i in 0..count {
+        let v = if img.pixels[i] > 0.5 { 255u8 } else { 0u8 }
+        rgba[i * 4] = v
+        rgba[i * 4 + 1] = v
+        rgba[i * 4 + 2] = v
+        rgba[i * 4 + 3] = 255
+    }
+    0
+}
