@@ -1,0 +1,77 @@
+namespace viewer
+
+extern service UI {
+    @objc_class("NSView") fn view() -> objc.ObjcClass
+    @objc_class("NSPopUpButton") fn popup() -> objc.ObjcClass
+    @objc_class("NSButton") fn button() -> objc.ObjcClass
+    @objc_class("NSTextField") fn field() -> objc.ObjcClass
+    @objc_class("NSOpenPanel") fn panel() -> objc.ObjcClass
+    @objc_class("NSBundle") fn bundle() -> objc.ObjcClass
+    @objc("mainBundle") fn main_bundle(c: objc.ObjcClass) -> bloodkit.Obj
+    @objc("resourcePath") fn resources(b: bloodkit.Obj) -> bloodkit.Obj
+    @objc("openPanel") fn picker(c: objc.ObjcClass) -> bloodkit.Obj
+    @objc("runModal") fn run(p: bloodkit.Obj) -> i64
+    @objc("URL") fn url(p: bloodkit.Obj) -> bloodkit.Obj
+    @objc("path") fn path(u: bloodkit.Obj) -> bloodkit.Obj
+    @objc("initWithFrame:") fn init(v: bloodkit.Obj, move rect: objc.CgRect) -> bloodkit.Obj
+    @objc("setFrame:") fn place(v: bloodkit.Obj, move rect: objc.CgRect)
+    @objc("addSubview:") fn add(v: bloodkit.Obj, child: bloodkit.Obj)
+    @objc("labelWithString:") fn label(c: objc.ObjcClass, text: bloodkit.Obj) -> bloodkit.Obj
+    @objc("setStringValue:") fn write(v: bloodkit.Obj, text: bloodkit.Obj)
+    @objc("addItemWithTitle:") fn item(v: bloodkit.Obj, text: bloodkit.Obj)
+    @objc("indexOfSelectedItem") fn index(v: bloodkit.Obj) -> u64
+    @objc("selectItemAtIndex:") fn select(v: bloodkit.Obj, i: u64)
+    @objc("setEnabled:") fn enable(v: bloodkit.Obj, yes: bool)
+    @objc("setButtonType:") fn kind(v: bloodkit.Obj, t: u64)
+    @objc("setBezelStyle:") fn bezel(v: bloodkit.Obj, t: u64)
+    @objc("state") fn state(v: bloodkit.Obj) -> i64
+    @objc("setState:") fn reset(v: bloodkit.Obj, value: i64)
+}
+
+fn label(parent: bloodkit.Obj, title: str, y: f64) -> bloodkit.Obj needs { UI, bloodkit.Mac } fails { bloodkit.Broken } {
+    let v = UI.label(UI.field(), bloodkit.text(title)?)
+    UI.place(v, objc.CgRect.new(562.0, y, 194.0, 22.0))
+    UI.add(parent, v)
+    v
+}
+
+fn choices(parent: bloodkit.Obj, title: str, y: f64, names: [str], initial: u64) -> bloodkit.Obj needs { UI, bloodkit.Mac } fails { bloodkit.Broken } {
+    let _ = label(parent, title, y + 31.0)?
+    let v = UI.init(bloodkit.Mac.alloc(UI.popup()), objc.CgRect.new(558.0, y, 194.0, 30.0))
+    for name in names { UI.item(v, bloodkit.text(name)?) }
+    UI.select(v, initial)
+    UI.add(parent, v)
+    bloodkit.Mac.release(v)
+    v
+}
+
+@derive(Copy)
+struct Controls {
+    open: bloodkit.Obj
+    algorithm: bloodkit.Obj
+    palette: bloodkit.Obj
+    overlay: bloodkit.Obj
+    status: bloodkit.Obj
+}
+
+fn controls(parent: bloodkit.Obj, layer: bloodkit.Obj, names: [str], overlay: u64) -> Controls needs { UI, bloodkit.Mac } fails { bloodkit.Broken } {
+    let area = UI.init(bloodkit.Mac.alloc(UI.view()), objc.CgRect.new(0.0, 0.0, 540.0, 540.0))
+    bloodkit.Mac.set_layer(area, layer)
+    bloodkit.Mac.set_wants_layer(area, true)
+    UI.add(parent, area)
+    bloodkit.Mac.release(area)
+    let button = UI.init(bloodkit.Mac.alloc(UI.button()), objc.CgRect.new(556.0, 478.0, 198.0, 36.0))
+    UI.kind(button, 1)
+    UI.bezel(button, 1)
+    bloodkit.Mac.set_title(button, bloodkit.text("Open PNG…")?)
+    UI.add(parent, button)
+    bloodkit.Mac.release(button)
+    let _ = label(parent, "BLOOD  /  LID", 56.0)?
+    Controls {
+        open: button
+        algorithm: choices(parent, "Algorithm", 390.0, names, 8)?
+        palette: choices(parent, "Palette · shuffled Bayer", 308.0, ["2", "4", "8", "16", "32", "64"], 3)?
+        overlay: choices(parent, "Overlay", 226.0, overlays(), overlay)?
+        status: label(parent, "", 28.0)?
+    }
+}

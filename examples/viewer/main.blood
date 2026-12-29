@@ -1,0 +1,126 @@
+namespace viewer
+
+pub fn main() -> u8 {
+    provide { UI, bloodkit.Mac, bloodkit.Metal, objc.Runtime, objc.DarwinAutoreleasePool, std.sys.Host } {
+        try {
+            objc.with_autorelease_pool() { run()? }
+        } catch {
+            bloodkit.Broken { why } => {
+                std.sys.Stdio.eprintln("Blood Lid — $why")
+                1
+            }
+        }
+    }
+}
+
+fn run() -> u8 needs { UI, bloodkit.Mac, bloodkit.Metal, objc.AutoreleasePool, std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { bloodkit.Broken } {
+    let args = std.os.args()
+    let timed = args.len() >= 2 && args[0] == "--profile"
+    let smoke = args.len() == 2 && args[0] == "--smoke"
+    let overlay = 0u64
+    if timed {
+        let styles = overlays()
+        for i in 0..styles.len() {
+            if styles[i] == args[1] { overlay = i }
+        }
+        if styles[overlay] != args[1] { fail bloodkit.Broken { why: "Unknown overlay" } }
+    }
+    let app = bloodkit.Mac.shared(bloodkit.Mac.app_class())
+    let _ = bloodkit.Mac.set_policy(app, 0)
+    bloodkit.add_menu(app, "Blood Lid")?
+    bloodkit.Mac.finish_launching(app)
+    let resources = bloodkit.Mac.utf8(UI.resources(UI.main_bundle(UI.bundle()))).to_str() ?? ""
+    let source = load_png("$resources/Wave.png")?
+    if smoke { source = load_png(args[1])? }
+    let canvas = Canvas.open()?
+    defer Canvas.close(canvas)
+    let rect = objc.CgRect.new(0.0, 0.0, 770.0, 540.0)
+    let window = bloodkit.Mac.init_window(bloodkit.Mac.alloc(bloodkit.Mac.window_class()), rect, 7, 2, false)
+    bloodkit.Mac.set_released_when_closed(window, false)
+    bloodkit.Mac.set_title(window, bloodkit.text("Blood Lid")?)
+    let names = blood_lid.algorithms()
+    let ui = controls(bloodkit.Mac.content(window), canvas.layer, names, overlay)?
+    bloodkit.Mac.center(window)
+    bloodkit.Mac.show(window, .None)
+    bloodkit.Mac.activate(app, true)
+    let mode = bloodkit.text("kCFRunLoopDefaultMode")?
+    if timed { std.sys.Stdio.eprintln("window ${bloodkit.Mac.number(window)}") }
+    let dirty = true
+    let previous = 0u64
+    let palette = 0u64
+    let side = 0u64
+    let frames = 0u64
+    let start = std.perf.now_ns()
+    let running = true
+    let redraw = true
+    let style = overlay
+    let warm = false
+    while running {
+        objc.with_autorelease_pool() {
+            let visible = bloodkit.Mac.occlusion(window) & 2 != 0
+            running = bloodkit.pump(app, mode, if visible && (redraw || timed || smoke) { 0.0 } else { 0.2 })
+            if !bloodkit.Mac.visible(window) && !bloodkit.Mac.miniaturized(window) && !bloodkit.Mac.hidden(app) { running = false }
+            if UI.state(ui.open) != 0 {
+                UI.reset(ui.open, 0)
+                let panel = UI.picker(UI.panel())
+                if UI.run(panel) == 1 {
+                    let path = bloodkit.Mac.utf8(UI.path(UI.url(panel))).to_str() ?? ""
+                    try {
+                        source = load_png(path)?
+                        dirty = true
+                    } catch {
+                        bloodkit.Broken { why } => UI.write(ui.status, bloodkit.text(why)?)
+                    }
+                }
+            }
+            if smoke {
+                UI.select(ui.algorithm, frames % names.len())
+                UI.select(ui.palette, frames / names.len())
+                UI.select(ui.overlay, frames % overlays().len())
+            }
+            let index = UI.index(ui.algorithm)
+            let size = 2u64 << UI.index(ui.palette)
+            if dirty || previous != index || palette != size {
+                canvas.update(source, names[index], size)?
+                UI.enable(ui.palette, names[index] == "shuffled-bayer-2" || names[index] == "shuffled-bayer-4")
+                UI.write(ui.status, bloodkit.text("${source.width} × ${source.height}   /   1 bit")?)
+                redraw = true
+                dirty = false
+                previous = index
+                palette = size
+            }
+            let scale = bloodkit.Mac.scale(window)
+            let pixels = (SIDE.to_f64() * scale).to_u64()
+            if pixels != side {
+                redraw = true
+                side = pixels
+                bloodkit.Metal.set_scale(canvas.layer, scale)
+                bloodkit.Metal.set_drawable_size(canvas.layer, objc.CgSize.new(side.to_f64(), side.to_f64()))
+            }
+            if !visible || style != UI.index(ui.overlay) {
+                style = UI.index(ui.overlay)
+                redraw = true
+            }
+            if visible && running && (redraw || timed) && canvas.show(source, style, side) {
+                redraw = false
+                frames += 1
+                if timed && !warm && frames == 30 {
+                    warm = true
+                    start = std.perf.now_ns()
+                    frames = 0
+                }
+            }
+            if smoke && frames == names.len() * 6 { running = false }
+            if timed && warm && bloodkit.seconds_since(start) >= 10.0 { running = false }
+            if (smoke || (timed && !warm)) && bloodkit.seconds_since(start) > 30.0 {
+                fail bloodkit.Broken { why: "Keep the window visible" }
+            }
+        }
+    }
+    if smoke && frames != names.len() * 6 { return 1 }
+    if timed || smoke {
+        let rate = std.text.fmt_f64_fixed(frames.to_f64() / bloodkit.seconds_since(start), 2)
+        std.sys.Stdio.eprintln("$frames frames, $rate fps, $side px, ${canvas.errors} GPU errors")
+    }
+    if canvas.errors == 0 { 0 } else { 1 }
+}

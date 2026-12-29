@@ -24,4 +24,15 @@ Package {
         }
         Dep { name: "objc", source: .Blood, allow_ffi: true }
     ]
+    ffi: Ffi {
+        symbols: [
+            "NSView", "NSPopUpButton", "NSButton", "NSTextField",
+            "NSOpenPanel", "NSBundle", "mainBundle", "resourcePath",
+            "openPanel", "runModal", "URL", "path",
+            "initWithFrame:", "setFrame:", "addSubview:", "labelWithString:",
+            "setStringValue:", "addItemWithTitle:", "indexOfSelectedItem", "selectItemAtIndex:",
+            "setEnabled:", "setButtonType:", "setBezelStyle:", "state",
+            "setState:",
+        ]
+    }
 }
