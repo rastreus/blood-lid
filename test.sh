@@ -8,6 +8,14 @@ BLOOD_NO_VERDICT_CACHE=1 blood test
 BLOOD_NO_VERDICT_CACHE=1 blood test --release
 ./build.sh
 (cd test && bun install --frozen-lockfile)
+(
+    cd examples/dots
+    blood pkg fetch
+    blood --frozen check dots.main
+    blood --frozen lint main.blood
+    BLOOD_NO_VERDICT_CACHE=1 blood --frozen test
+    blood --frozen build dots.main -o ../../build/dots
+)
 bun test/oracle.ts
 # The committed module must be what this source builds.
 sh wasm/build.sh build/lid.wasm

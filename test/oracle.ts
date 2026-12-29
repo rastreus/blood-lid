@@ -28,6 +28,14 @@ try {
   assert.equal(ALGORITHM_NAMES.length, 15);
   assert.deepEqual(run("--help").trim().split("Algorithms: ")[1].split(", "), ALGORITHM_NAMES);
 
+  // The standalone Git consumer and the working tree must agree on every RGBA byte.
+  const marble = resolve("docs/marble.png");
+  run(marble, "-o", output, "-a", "random", "--seed", "42");
+  const dots = join(dir, "dots.png");
+  const consumer = Bun.spawnSync([resolve("build/dots"), marble, dots]);
+  assert.equal(consumer.exitCode, 0, consumer.stderr.toString());
+  assert.deepEqual(readPng(dots), readPng(output), "pinned consumer on marble with seed 42");
+
   let live = 0, golden = 0;
   function compare(path: string, algorithm: string, seed = 42, paletteSize = 16, saved?: string) {
     const { pixels, width, height } = loadImage(path);
