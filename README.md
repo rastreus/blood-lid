@@ -1,0 +1,88 @@
+# blood-lid
+
+Turn a PNG into a black-and-white image with Norm’s [lid](https://github.com/77smith-norm/lid)
+algorithms. The library, PNG codec and native CLI use [Blood](https://blood-lang.org)
+0.0.25 and its standard library. Bun is only used for comparison tests.
+
+## Build and run
+
+From the repository root, with Blood installed, run
+
+```sh
+./build.sh
+./build/blood-lid input.png -o output.png -a floyd-steinberg
+./build/blood-lid input.png -o shuffled.png -a shuffled-bayer-4 --palette-size 8 --seed 42
+```
+
+With `build/` on your PATH the command is `blood-lid input.png -o output.png -a <algorithm> [--palette-size N]`.
+
+| Option | Behavior |
+| --- | --- |
+| `-o`, `--output FILE` | Defaults to `<input>-dithered.png` |
+| `-a`, `--algorithm NAME` | Defaults to `floyd-steinberg`. Case and underscore variants are accepted |
+| `--palette-size N` | Positive integer, default 16, used by shuffled Bayer |
+| `--seed N` | Unsigned 32-bit Mulberry32 seed. Shuffled Bayer defaults to 42. Random uses the clock unless seeded |
+| `--dry-run` | Decode and dither without writing |
+| `--json` | Report paths, algorithm, dimensions, pixel count and elapsed milliseconds |
+| `-h`, `--help` | Show usage and names |
+
+## Algorithms
+
+lid v1.1.0’s [enum and dispatcher](https://github.com/77smith-norm/lid/blob/de706967ac8fe9e0d810d5632b8c555c4c71d2ff/src/dither.ts)
+ship **15 names**. Its README groups five ordered levels together and lists
+threshold separately. The engine uses a strict `> 0.5` threshold internally.
+The Blood library exposes `threshold` as a function. Neither CLI takes `-a threshold`.
+
+| Family | Names |
+| --- | --- |
+| Uniform noise | `random` |
+| Ordered, 2×2 through 32×32 | `bayer-0`, `bayer-1`, `bayer-2`, `bayer-3`, `bayer-4` |
+| Shuffled traversal and online k-means | `shuffled-bayer-2`, `shuffled-bayer-4` |
+| Error diffusion | `floyd-steinberg`, `atkinson`, `jarvis-judice-ninke`, `stucki`, `sierra-2row`, `sierra-3row`, `burkes` |
+
+## Library
+
+The three operations below take no file or console capabilities. Inside the
+`blood_lid` namespace, a function returning `Vec<u8>` with `fails { Invalid }`
+can process PNG bytes directly.
+
+```blood
+let img = decode_png(data)?
+dither(mut img, algorithm: "shuffled-bayer-2", palette_size: 4, seed: 42)?
+encode_png(img)?
+```
+
+You can also construct an `Image` with `width`, `height` and a row-major
+`Vec<f32>` of linear luminance in [0, 1]. Dithering replaces that plane with
+zeros and ones. Library `Options {}` defaults to Floyd–Steinberg, palette 16
+and seed 42, including when selecting random in library code.
+
+PNG input supports grayscale, indexed and truecolor, packed and 16-bit samples
+where permitted, alpha and Adam7. The codec limits images to 67,108,864 pixels.
+As in lid, each RGB channel is linearized before weighting by 0.2126, 0.7152
+and 0.0722. Explicit alpha is ignored. Output is opaque 8-bit RGBA.
+
+## Verify
+
+`blood test` runs without Bun or a lid checkout. A 9×7 test plane has a
+distinct expected bit pattern for every algorithm.
+
+Run `./test.sh` for checks, lint, native tests in both build modes, a CLI build
+and pixel comparisons. This requires Bun and lid v1.1.0 at `../lid` (override
+with `LID_DIR`). The reference revision is `de706967ac8fe9e0d810d5632b8c555c4c71d2ff`.
+The script installs the locked test-only pngjs package and stages lid’s source
+in a temporary directory without changing the reference checkout.
+
+The suite compares decoded RGBA pixels on the shared gradient, an odd-sized
+color image and seven PNG format cases. Ten saved outputs match exactly.
+For shuffled Bayer it uses lid’s seed option. For random it supplies Mulberry32
+to lid’s `Math.random` for the duration of each call. These checks prove exact
+output for the same draws. The historical `random.png` has no seed, so the suite
+checks binary values and a white count within six standard deviations of the
+sum of the input intensities.
+
+## Credits
+
+Ported from Norm’s [77smith-norm/lid](https://github.com/77smith-norm/lid)
+v1.1.0, inspired by [sloum’s Lid](https://tildegit.org/sloum/lid).
+See [NOTICE](NOTICE) and the [MIT license](LICENSE).
