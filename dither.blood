@@ -1,0 +1,77 @@
+namespace blood_lid
+
+pub struct Image {
+    pub width: u64
+    pub height: u64
+    pub pixels: Vec<f32>
+}
+
+pub struct Options {
+    pub algorithm: str = "floyd-steinberg"
+    pub palette_size: u64 = 16
+    pub seed: u32 = 42
+}
+
+pub struct Invalid { pub why: str }
+
+pub fn algorithms() -> Vec<str> {
+    [
+        "random", "bayer-0", "bayer-1", "bayer-2", "bayer-3", "bayer-4",
+        "shuffled-bayer-2", "shuffled-bayer-4", "floyd-steinberg", "atkinson",
+        "jarvis-judice-ninke", "stucki", "sierra-2row", "sierra-3row", "burkes"
+    ]
+}
+
+pub fn linear(c: f64) -> f64 {
+    if c <= 0.04045 { c / 12.92 } else { std.f64.pow((c + 0.055) / 1.055, 2.4) }
+}
+
+pub fn srgb(c: f64) -> f64 {
+    if c <= 0.0031308 { 12.92 * c } else { 1.055 * std.f64.pow(c, 1.0 / 2.4) - 0.055 }
+}
+
+pub fn threshold(c: f64) -> f32 { if c > 0.5 { 1.0 } else { 0.0 } }
+
+/// Mutate a row-major plane of linear luminance. Round only on Float32Array stores.
+pub fn dither(mut img: Image, opts: Options) fails { Invalid } {
+    if img.width == 0 || img.pixels.len() / img.width != img.height || img.pixels.len() % img.width != 0 || img.height == 0 {
+        fail Invalid { why: "invalid image dimensions" }
+    }
+    if opts.palette_size == 0 { fail Invalid { why: "palette size must be positive" } }
+    let rng = Generator { state: opts.seed }
+    match opts.algorithm {
+        "random" => {
+            for p in mut img.pixels { p = threshold(p.to_f64() + draw_uniform(mut rng) - 0.5) }
+        }
+        "shuffled-bayer-2" => shuffled(mut img, 2, opts.palette_size, mut rng),
+        "shuffled-bayer-4" => shuffled(mut img, 4, opts.palette_size, mut rng),
+        "bayer-0" => ordered(mut img, 2),
+        "bayer-1" => ordered(mut img, 4),
+        "bayer-2" => ordered(mut img, 8),
+        "bayer-3" => ordered(mut img, 16),
+        "bayer-4" => ordered(mut img, 32),
+        _ => diffuse(mut img, opts.algorithm)?
+    }
+}
+
+// lid expands each parent in row-major order after the initial 2x2.
+priv fn rank(x: u64, y: u64, size: u64) -> u64 {
+    if size == 2 {
+        if y == 0 { return 2 * x }
+        return 3 - 2 * x
+    }
+    rank(x / 2, y / 2, size / 2) * 4 + 2 * (y % 2) + x % 2
+}
+
+priv fn ordered(mut img: Image, size: u64) {
+    let matrix: Vec<f32> = []
+    for i in 0..size * size {
+        matrix.push(rank(i % size, i / size, size).to_f32() / (size * size).to_f32())
+    }
+    for y in 0..img.height {
+        for x in 0..img.width {
+            let i = y * img.width + x
+            img.pixels[i] = if img.pixels[i] > matrix[y % size * size + x % size] { 1.0 } else { 0.0 }
+        }
+    }
+}

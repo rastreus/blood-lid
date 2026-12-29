@@ -1,0 +1,60 @@
+namespace blood_lid
+
+// Preserve lid's offsets, including the shifted last rows in JJN and Stucki.
+// Each tuple is (column offset, row offset, numerator).
+priv fn mask(name: str) -> (f64, Vec<(i64, u64, f64)>) fails { Invalid } {
+    match name {
+        "floyd-steinberg" => (16.0, [
+            (1, 0, 7.0),
+            (-1, 1, 3.0), (0, 1, 5.0), (1, 1, 1.0),
+        ]),
+        "atkinson" => (8.0, [
+            (0, 1, 1.0), (1, 1, 1.0),
+            (-2, 2, 1.0), (-1, 2, 1.0), (0, 2, 1.0), (1, 2, 1.0),
+        ]),
+        "jarvis-judice-ninke" => (48.0, [
+            (1, 0, 7.0), (2, 0, 5.0),
+            (-2, 1, 3.0), (-1, 1, 5.0), (0, 1, 7.0), (1, 1, 5.0), (2, 1, 3.0),
+            (-1, 2, 1.0), (0, 2, 3.0), (1, 2, 5.0), (2, 2, 3.0), (3, 2, 1.0),
+        ]),
+        "stucki" => (42.0, [
+            (1, 0, 8.0), (2, 0, 4.0),
+            (-2, 1, 2.0), (-1, 1, 4.0), (0, 1, 8.0), (1, 1, 4.0), (2, 1, 2.0),
+            (-1, 2, 1.0), (0, 2, 2.0), (1, 2, 4.0), (2, 2, 2.0), (3, 2, 1.0),
+        ]),
+        "sierra-2row" => (32.0, [
+            (1, 0, 5.0), (2, 0, 3.0),
+            (-2, 1, 2.0), (-1, 1, 4.0), (0, 1, 5.0), (1, 1, 4.0), (2, 1, 2.0), (3, 1, 1.0), (4, 1, 1.0),
+        ]),
+        "sierra-3row" => (64.0, [
+            (1, 0, 5.0), (2, 0, 3.0),
+            (-3, 1, 2.0), (-2, 1, 4.0), (-1, 1, 5.0), (0, 1, 6.0), (1, 1, 5.0), (2, 1, 4.0), (3, 1, 2.0),
+            (-2, 2, 1.0), (-1, 2, 2.0), (0, 2, 3.0), (1, 2, 2.0), (2, 2, 1.0),
+        ]),
+        "burkes" => (8.0, [
+            (1, 0, 1.0), (2, 0, 1.0),
+            (-2, 1, 1.0), (-1, 1, 2.0), (0, 1, 2.0), (1, 1, 1.0),
+        ]),
+        _ => fail Invalid { why: "unknown algorithm $name" }
+    }
+}
+
+priv fn diffuse(mut img: Image, name: str) fails { Invalid } {
+    let (divisor, taps) = mask(name)?
+    for y in 0..img.height {
+        for x in 0..img.width {
+            let i = y * img.width + x
+            let old = img.pixels[i].to_f64()
+            img.pixels[i] = threshold(old)
+            let error = old - img.pixels[i].to_f64()
+            for tap in taps {
+                let nx = x.to_i64() + tap.0
+                let ny = y + tap.1
+                if nx >= 0 && nx < img.width.to_i64() && ny < img.height {
+                    let j = ny * img.width + nx.to_u64()
+                    img.pixels[j] = (img.pixels[j].to_f64() + error * tap.2 / divisor).to_f32()
+                }
+            }
+        }
+    }
+}

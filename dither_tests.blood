@@ -1,0 +1,31 @@
+namespace blood_lid
+
+test "threshold ties go to black" {
+    assert threshold(0.5) == 0.0
+    assert threshold(0.500001) == 1.0
+}
+
+test "Bayer expansion follows lid quadrant order" {
+    assert rank(1, 0, 4) == 1
+    assert rank(2, 0, 4) == 8
+    assert rank(0, 3, 4) == 14
+}
+
+test "Mulberry32 seed 42 first draws" {
+    let rng = Generator { state: 42 }
+    assert draw_uniform(mut rng) == 0.6011037519201636
+    assert draw_uniform(mut rng) == 0.44829055899754167
+}
+
+test "maximin keeps first equidistant sample" {
+    let v: Vec<f32> = [0.5, 0.0, 1.0]
+    assert maximin(v, 2)[1] == 0.0
+}
+
+test "all algorithms handle a single white pixel" {
+    for name in move algorithms() {
+        let img = Image { width: 1, height: 1, pixels: [1.0] }
+        dither(mut img, algorithm: name)?
+        assert img.pixels[0] == 1.0
+    }
+}
