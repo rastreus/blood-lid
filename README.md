@@ -36,6 +36,8 @@ On an Apple silicon Mac with macOS 15 or later, Xcode Command Line Tools
 and Blood 0.0.25, run these commands from the repository root.
 
 ```sh
+export PATH="$HOME/.blood/bin:$PATH"
+(cd examples/viewer && blood pkg fetch)
 sh examples/viewer/build.sh
 open build/BloodLid.app
 ```
@@ -85,14 +87,27 @@ The Blood library exposes `threshold` as a function. Neither CLI takes `-a thres
 
 ## Library
 
-The three operations below take no file or console capabilities. Inside the
-`blood_lid` namespace, a function returning `Vec<u8>` with `fails { Invalid }`
-can process PNG bytes directly.
+Start with the [agent skill](skills/blood-lid/SKILL.md) or copy
+[examples/dots](examples/dots/) into a separate directory. Its manifest
+pins a published Git commit and its lockfile records the content hash.
+See [AGENTS.md](AGENTS.md#use-it-from-another-blood-project) for the dependency
+entry, capabilities and complete API. To run it here with Blood 0.0.25
+
+```sh
+mkdir -p build
+(cd examples/dots && blood pkg fetch && blood --frozen build dots.main -o ../../build/dots)
+./build/dots docs/marble.png build/dots.png
+```
+
+Inside your own namespace, this function takes PNG bytes and needs no
+file or console capabilities.
 
 ```blood
-let img = decode_png(data)?
-dither(mut img, algorithm: "shuffled-bayer-2", palette_size: 4, seed: 42)?
-encode_png(img)?
+fn dots_png(data: [u8]) -> Vec<u8> fails { blood_lid.Invalid } {
+    let img = blood_lid.decode_png(data)?
+    blood_lid.dither(mut img, algorithm: "shuffled-bayer-2", palette_size: 4, seed: 42)?
+    blood_lid.encode_png(img)?
+}
 ```
 
 You can also construct an `Image` with `width`, `height` and a row-major
@@ -137,7 +152,8 @@ needs Rust for its `wasm-ld`, or `BLOOD_WASM_LD`. To see the site, run
 distinct expected bit pattern for every algorithm.
 
 Run `./test.sh` for checks, lint, native tests in both build modes, a CLI build
-and pixel comparisons. This requires Bun, Node, Chrome (or `CHROME`), Rust's
+and pixel comparisons. It fetches the pinned Dots dependency and compares
+its decoded RGBA output with the CLI. This requires Git, Bun, Node, Chrome (or `CHROME`), Rust's
 `wasm-ld` and lid v1.1.0 at `../lid` (override with `LID_DIR`). The reference revision is `de706967ac8fe9e0d810d5632b8c555c4c71d2ff`.
 The script installs the locked test-only pngjs package and stages lid’s source
 in a temporary directory without changing the reference checkout.
