@@ -62,14 +62,40 @@ where permitted, alpha and Adam7. The codec limits images to 67,108,864 pixels.
 As in lid, each RGB channel is linearized before weighting by 0.2126, 0.7152
 and 0.0722. Explicit alpha is ignored. Output is opaque 8-bit RGBA.
 
+## Browser
+
+`docs/` is the project's Pages site, in plain HTML, CSS and JavaScript. `docs/lid.js`
+and `docs/lid.wasm` work on their own in any page.
+
+```js
+import { load } from "./lid.js";
+
+const lid = await load();
+lid.algorithms; // The 15 names, read from the library
+lid.dither(imageData, { algorithm: "shuffled-bayer-4", paletteSize: 8, seed: 42 });
+context.putImageData(imageData, 0, 0);
+```
+
+`dither` replaces the pixels of an `ImageData` and returns it. The options and their
+defaults are the library's. `docs/worker.js` does the same off the main thread.
+
+The colour is two CSS gradients over the canvas, defined in `docs/overlays.css`. One
+multiplies into the white dots and one lightens the black ones. lid's own
+`mix-blend-mode: color` keeps the brightness of what it covers, so it cannot tint
+pure black or pure white.
+
+`sh wasm/build.sh` rebuilds the module from `wasm/bridge.blood` and the library. It
+needs Rust for its `wasm-ld`, or `BLOOD_WASM_LD`. To see the site, run
+`python3 -m http.server -d docs` and open the address it prints.
+
 ## Verify
 
 `blood test` runs without Bun or a lid checkout. A 9×7 test plane has a
 distinct expected bit pattern for every algorithm.
 
 Run `./test.sh` for checks, lint, native tests in both build modes, a CLI build
-and pixel comparisons. This requires Bun and lid v1.1.0 at `../lid` (override
-with `LID_DIR`). The reference revision is `de706967ac8fe9e0d810d5632b8c555c4c71d2ff`.
+and pixel comparisons. This requires Bun, Node, Chrome (or `CHROME`), Rust's
+`wasm-ld` and lid v1.1.0 at `../lid` (override with `LID_DIR`). The reference revision is `de706967ac8fe9e0d810d5632b8c555c4c71d2ff`.
 The script installs the locked test-only pngjs package and stages lid’s source
 in a temporary directory without changing the reference checkout.
 
@@ -80,6 +106,11 @@ to lid’s `Math.random` for the duration of each call. These checks prove exact
 output for the same draws. The historical `random.png` has no seed, so the suite
 checks binary values and a white count within six standard deviations of the
 sum of the input intensities.
+
+The Wasm module must match a fresh build. It is held to the CLI's pixels on every
+input above, and in Chrome on the shared gradient. `test/site.test.mjs` checks the
+site at eleven sizes in both themes. `node test/smooth.mjs` measures what the overlays
+cost and `node test/captures.mjs` retakes the pictures in `captures/`.
 
 ## Credits
 

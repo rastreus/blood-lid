@@ -13,3 +13,5 @@ bun test/oracle.ts
 sh wasm/build.sh build/lid.wasm
 cmp build/lid.wasm docs/lid.wasm
 bun test/wasm.ts
+node --test test/site.test.mjs
+node test/smooth.mjs
