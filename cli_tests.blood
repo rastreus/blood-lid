@@ -1,0 +1,28 @@
+namespace blood_lid
+
+test "default output respects dotted parent directories" {
+    let cmd = parse(["dir.v1/photo"])?
+    assert cmd.output == "dir.v1/photo-dithered.png"
+    assert cmd.opts.algorithm == "floyd-steinberg"
+    assert cmd.opts.palette_size == 16
+    assert cmd.opts.seed == 42
+}
+
+test "lid aliases and maximum seed" {
+    let cmd = parse(["--algorithm", "Shuffled_Bayer_4", "p.png", "--palette-size", "3", "--seed", "4294967295"])?
+    assert cmd.opts.algorithm == "shuffled-bayer-4"
+    assert cmd.opts.palette_size == 3
+    assert cmd.opts.seed == 4294967295
+    assert cmd.output == "p-dithered.png"
+}
+
+test "reject unknown names and incomplete or invalid values" {
+    let unknown = try parse(["p", "-a", "threshold"])
+    assert unknown.is_err()
+    let missing = try parse(["p", "-o"])
+    assert missing.is_err()
+    let zero = try parse(["p", "--palette-size", "0"])
+    assert zero.is_err()
+    let large = try parse(["p", "--seed", "4294967296"])
+    assert large.is_err()
+}

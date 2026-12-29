@@ -1,0 +1,115 @@
+namespace blood_lid
+
+priv struct Command {
+    input: str = ""
+    output: str = ""
+    opts: Options = Options {}
+    json: bool = false
+    dry: bool = false
+}
+
+priv fn usage() -> str {
+    let names = std.text.join(algorithms(), ", ")
+    "Usage: blood-lid <input.png> [options]\n  -o, --output FILE     Default <input>-dithered.png\n  -a, --algorithm NAME  Default floyd-steinberg\n      --palette-size N  Shuffled Bayer palette (default 16)\n      --seed N          Unsigned 32-bit seed (default 42 for shuffled Bayer)\n      --json            Print result as JSON\n      --dry-run         Process without writing\n  -h, --help            Show usage\nAlgorithms: $names\n"
+}
+
+priv fn destination(path: str) -> str {
+    let end = path.len()
+    while end > 0 {
+        end -= 1
+        if path.byte(end) == '/' { break }
+        if path.byte(end) == '.' { return "${path[..end]}-dithered.png" }
+    }
+    "${path}-dithered.png"
+}
+
+priv fn parse(args: Vec<str>) -> Command fails { Invalid } {
+    let cmd = Command {}
+    let seeded = false
+    let i: u64 = 0
+    while i < args.len() {
+        let arg = args[i]
+        i += 1
+        match arg {
+            "--json" => cmd.json = true,
+            "--dry-run" => cmd.dry = true,
+            "-o" | "--output" | "-a" | "--algorithm" | "--palette-size" | "--seed" => {
+                if i == args.len() { fail Invalid { why: "missing value for $arg" } }
+                let value = args[i]
+                i += 1
+                match arg {
+                    "-o" | "--output" => cmd.output = value.clone(),
+                    "-a" | "--algorithm" => {
+                        let name = std.text.ascii_lower_str(value).replace("_", "-")
+                        if !algorithms().contains(name) { fail Invalid { why: "unknown algorithm $value\n${usage()}" } }
+                        cmd.opts.algorithm = name
+                    }
+                    "--seed" => {
+                        let seed = std.num.parse_u64(value) catch { _ => fail Invalid { why: "invalid seed" } }
+                        if seed > 4294967295 { fail Invalid { why: "seed exceeds 32 bits" } }
+                        cmd.opts.seed = seed.to_u32()
+                        seeded = true
+                    }
+                    _ => {
+                        let n = std.num.parse_u64(value) catch { _ => fail Invalid { why: "invalid palette size" } }
+                        if n == 0 { fail Invalid { why: "palette size must be positive" } }
+                        cmd.opts.palette_size = n
+                    }
+                }
+            }
+            _ => {
+                if arg.starts_with("-") || cmd.input != "" { fail Invalid { why: "unexpected argument $arg" } }
+                cmd.input = arg.clone()
+            }
+        }
+    }
+    if cmd.input == "" { fail Invalid { why: usage() } }
+    if cmd.output == "" { cmd.output = destination(cmd.input) }
+    if !seeded && cmd.opts.algorithm == "random" {
+        cmd.opts.seed = (std.perf.now_ns() & 4294967295).to_u32()
+    }
+    cmd
+}
+
+priv fn run() needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } fails { Invalid, std.sys.IoError } {
+    let args = std.os.args()
+    if args.contains("-h") || args.contains("--help") {
+        std.sys.Stdio.write_out(usage())?
+        return
+    }
+    let cmd = parse(args)?
+    let start = std.perf.now_ns()
+    let img = decode_png(std.sys.Fs.read(cmd.input)?)?
+    dither(mut img, cmd.opts)?
+    if !cmd.dry { std.sys.Fs.write(cmd.output, encode_png(img)?)? }
+    let ms = (std.perf.now_ns() - start + 500000) / 1000000
+    let name = cmd.opts.algorithm
+    let count = img.pixels.len()
+    if cmd.json {
+        let input = std.json.encode(cmd.input)
+        let output = std.json.encode(cmd.output)
+        let algorithm = std.json.encode(name)
+        std.sys.Stdio.write_out("{\"success\":true,\"input\":$input,\"output\":$output,\"algorithm\":$algorithm,\"width\":${img.width},\"height\":${img.height},\"pixelCount\":$count,\"elapsedMs\":$ms}\n")?
+    } else {
+        let action = if cmd.dry { "Dry run — output would be" } else { "Saving" }
+        std.sys.Stdio.write_out("Loading: ${cmd.input}\n  ${img.width}×${img.height}, $count pixels\nDithering with $name...\n$action: ${cmd.output}\nDone in ${ms}ms.\n")?
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        try {
+            run()?
+            0
+        } catch {
+            Invalid { why } => {
+                std.sys.Stdio.eprintln("blood-lid: $why")
+                1
+            }
+            std.sys.IoError { path, .. } => {
+                std.sys.Stdio.eprintln("blood-lid: I/O failed for $path")
+                1
+            }
+        }
+    }
+}
