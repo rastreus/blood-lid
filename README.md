@@ -1,8 +1,51 @@
 # blood-lid
 
-Turn a PNG into a black-and-white image with Norm’s [lid](https://github.com/77smith-norm/lid)
-algorithms. The library, PNG codec and native CLI use [Blood](https://blood-lang.org)
-0.0.25 and its standard library. Bun is only used for comparison tests.
+Fifteen ways to draw a picture with black and white dots.
+
+[Try it in the browser](https://rastreus.github.io/blood-lid/) · [Build the CLI](#build-and-run) · [Open the Mac app](#macos) · [Use the library](#library)
+
+![Hokusai’s wave, dithered with Floyd–Steinberg in Blood Lid on macOS](captures/mac-main.png)
+
+Norm’s [lid](https://github.com/77smith-norm/lid) in [Blood](https://blood-lang.org)
+0.0.25. The CLI, the browser and a native [BloodKit](https://github.com/rastreus/bloodkit)
+app share one library. Each dot is either ink or paper. Pick an overlay and
+the two take on colour. Switch it off and every dot is where you left it.
+
+## Gallery
+
+| The wave on macOS · Aurora | The wave on the web · Lagoon |
+| --- | --- |
+| ![BloodKit’s Aurora over the wave](captures/mac-aurora.png) | ![Lagoon on the light site](captures/desktop-light-wave-lagoon.png) |
+| **Norm · Cosmic** | **Marble head of an athlete · Riso** |
+| ![Norm in a space helmet](captures/desktop-dark-cosmic.png) | ![Marble in pink and blue](captures/desktop-dark-marble-riso.png) |
+
+<details>
+<summary>On a phone, and the full sets of algorithms and overlays</summary>
+
+| Cosmic | Aurora | Overlays |
+| --- | --- | --- |
+| ![Norm in the light theme](captures/mobile-light-cosmic.png) | ![The wave in the dark theme](captures/mobile-dark-wave-aurora.png) | ![Overlay choices on a phone](captures/mobile-dark-overlays.png) |
+
+[Light desktop](captures/desktop-light-cosmic.png) · [Fifteen algorithms](captures/desktop-light-algorithms.png) · [Nine overlays](captures/desktop-dark-overlays.png)
+
+</details>
+
+## macOS
+
+On an Apple silicon Mac with macOS 15 or later, Xcode Command Line Tools
+and Blood 0.0.25, run these commands from the repository root.
+
+```sh
+sh examples/viewer/build.sh
+open build/BloodLid.app
+```
+
+Start with Hokusai’s wave or choose **Open PNG…**. Pick either shuffled Bayer
+algorithm to try palette sizes from 2 to 64. The palette guides the shuffle.
+The picture still has two tones. Choose **None** under **Overlay** to see them.
+
+The preview fits inside 540 × 540 dots. Use the CLI for a full-size PNG.
+See [the viewer](examples/viewer/) for the pins, Metal pass, tests and frame times.
 
 ## Build and run
 

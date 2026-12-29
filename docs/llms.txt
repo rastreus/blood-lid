@@ -1,0 +1,15 @@
+# blood-lid
+
+> A Blood port of Norm’s [lid](https://github.com/77smith-norm/lid) v1.1.0, originally inspired by [sloum’s Lid](https://tildegit.org/sloum/lid).
+
+The library turns linear luminance into black and white dots. The CLI writes opaque RGBA PNGs. The browser and macOS viewer add colour at display time.
+
+## Use
+
+- [Browser](index.html) lets you choose a picture, algorithm and overlay.
+- [Algorithms](index.html#algorithms) shows the fifteen patterns.
+- [Colour](index.html#colour) shows nine overlays.
+- [JavaScript module](lid.js) loads [the Wasm library](lid.wasm). Call load(), then lid.dither(imageData, options). It replaces the pixels in place.
+- [CLI and Blood API](https://github.com/rastreus/blood-lid#library) covers the codec, palette size and seeds.
+- [macOS viewer](https://github.com/rastreus/blood-lid/tree/main/examples/viewer) uses BloodKit and Metal.
+- [Credits and picture sources](https://github.com/rastreus/blood-lid/blob/main/NOTICE) accompany the [MIT license](https://github.com/rastreus/blood-lid/blob/main/LICENSE).
