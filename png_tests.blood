@@ -1,0 +1,20 @@
+namespace blood_lid
+
+test "PNG round trip through sRGB at byte precision" {
+    let img = Image { width: 3, height: 1, pixels: [0.0, 0.5, 1.0] }
+    let decoded = decode_png(encode_png(img)?)?
+    assert decoded.width == 3
+    assert decoded.height == 1
+    assert decoded.pixels[0] == 0.0
+    assert decoded.pixels[1] == linear(188.0 / 255.0).to_f32()
+    assert decoded.pixels[2] == 1.0
+}
+
+test "PNG rejects short signature and corrupt CRC" {
+    let short = try decode_png(b"bad")
+    assert short.is_err()
+    let png = encode_png(Image { width: 1, height: 1, pixels: [1.0] })?
+    png[29] = png[29] ^ 1
+    let bad = try decode_png(png)
+    assert bad.is_err()
+}

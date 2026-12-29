@@ -1,0 +1,107 @@
+namespace blood_lid
+
+priv fn paeth(a: u64, b: u64, c: u64) -> u64 {
+    let dx = a.to_i64() - c.to_i64()
+    let dy = b.to_i64() - c.to_i64()
+    let da = std.i64.abs(dy)
+    let db = std.i64.abs(dx)
+    let dc = std.i64.abs(dx + dy)
+    if da <= db && da <= dc { a } else if db <= dc { b } else { c }
+}
+
+priv fn unfilter(mut raw: Vec<u8>, pos: u64, stride: u64, step: u64, first: bool) fails { Invalid } {
+    let filter = raw[pos]
+    if filter == 0 { return }
+    for i in pos + 1..pos + stride {
+        let left = i > pos + step
+        let a = if left { raw[i - step].to_u64() } else { 0 }
+        let b = if first { 0u64 } else { raw[i - stride].to_u64() }
+        let c = if first || !left { 0u64 } else { raw[i - stride - step].to_u64() }
+        let pred = match filter {
+            1 => a, 2 => b, 3 => (a + b) / 2, 4 => paeth(a, b, c),
+            _ => fail Invalid { why: "invalid scanline filter" }
+        }
+        raw[i] = ((raw[i].to_u64() + pred) & 255).to_u8()
+    }
+}
+
+priv fn sample(row: [u8], index: u64, depth: u64) -> u64 {
+    if depth == 8 { return row[index].to_u64() }
+    if depth == 16 { return row[index * 2].to_u64() * 256 + row[index * 2 + 1].to_u64() }
+    let bit = index * depth
+    (row[bit / 8].to_u64() >> (8 - depth - bit % 8)) & ((1u64 << depth) - 1)
+}
+
+// pngjs zeroes RGB for a matching transparency key. Explicit alpha is ignored by lid.
+priv fn luminance(fmt: Format, row: [u8], x: u64, lut: [f64]) -> f32 fails { Invalid } {
+    let i = x * fmt.channels
+    let r = sample(row, i, fmt.depth)
+    let g = r
+    let b = r
+    let max = (1u64 << fmt.depth) - 1
+    if fmt.color == 3 {
+        let p = r * 3
+        if p + 3 > fmt.palette.len() { fail Invalid { why: "missing palette entry" } }
+        let colors = fmt.palette.view_of()
+        r = colors[p].to_u64()
+        g = colors[p + 1].to_u64()
+        b = colors[p + 2].to_u64()
+        max = 255
+    } else if fmt.channels >= 3 {
+        g = sample(row, i + 1, fmt.depth)
+        b = sample(row, i + 2, fmt.depth)
+    }
+    if fmt.key.len() > 0 && r == sample(fmt.key, 0, 16) {
+        if fmt.color == 0 || (g == sample(fmt.key, 1, 16) && b == sample(fmt.key, 2, 16)) { return 0.0 }
+    }
+    let lr = lut[(r * 255 + max / 2) / max]
+    let lg = lut[(g * 255 + max / 2) / max]
+    let lb = lut[(b * 255 + max / 2) / max]
+    (0.2126 * lr + 0.7152 * lg + 0.0722 * lb).to_f32()
+}
+
+@derive(Copy)
+priv struct Pass {
+    x: u64, y: u64, dx: u64, dy: u64
+    width: u64, height: u64, stride: u64
+}
+
+priv fn unpack(fmt: Format, packed: [u8]) -> Image fails { Invalid } {
+    // Adam7 start column, start row and spacing. Each pass has its own previous row.
+    let layout: Vec<(u64, u64, u64, u64)> = if fmt.interlaced {
+        [(0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4),
+         (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2)]
+    } else { [(0, 0, 1, 1)] }
+    let bits = fmt.depth * fmt.channels
+    let passes: Vec<Pass> = []
+    let total: u64 = 0
+    for entry in layout {
+        let (x, y, dx, dy) = entry
+        if x >= fmt.width || y >= fmt.height { continue }
+        let width = (fmt.width - x + dx - 1) / dx
+        let height = (fmt.height - y + dy - 1) / dy
+        let stride = 1 + (width * bits + 7) / 8
+        total += height * stride
+        passes.push(Pass { x, y, dx, dy, width, height, stride })
+    }
+    let raw = std.compress.deflate.inflate_zlib(packed, max_out: total) catch {
+        _ => fail Invalid { why: "invalid PNG zlib stream" }
+    }
+    if raw.len() != total { fail Invalid { why: "incomplete scanlines" } }
+    let lut: Vec<f64> = []
+    for i in 0..256 { lut.push(linear(i.to_f64() / 255.0)) }
+    let pixels = Vec.filled<f32>(fmt.width * fmt.height, 0.0)
+    let pos: u64 = 0
+    for pass in passes {
+        for y in 0..pass.height {
+            unfilter(mut raw, pos, pass.stride, (bits + 7) / 8, y == 0)?
+            let row = raw[pos + 1..pos + pass.stride]
+            let start = (pass.y + y * pass.dy) * fmt.width + pass.x
+            for x in 0..pass.width {
+                pixels[start + x * pass.dx] = luminance(fmt, row, x, lut)?
+            }
+            pos += pass.stride
+        }
+    }
+    Image { width: fmt.width, height: fmt.height, pixels }
+}
