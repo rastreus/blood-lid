@@ -24,7 +24,7 @@ Escape or Command-Q closes the app.
 
 Like [Strata’s Surface](https://github.com/rastreus/strata/tree/main/ios/Surface),
 the viewer is a separate Blood package. [package.blood](package.blood) pins
-blood-lid at `19583eb` and BloodKit at `e7c304b` by full Git revision.
+blood-lid at `3077242` and BloodKit at `d0d0e04` by full Git revision.
 [package.lock](package.lock) records their content hashes and the toolchain’s
 `objc` package. A frozen build uses those sources even when you edit the library
 in the parent directory. The capability lists cover the packages’ own programs.

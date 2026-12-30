@@ -9,7 +9,7 @@ Package {
             name: "blood_lid"
             source: .Git {
                 url: "https://github.com/rastreus/blood-lid.git"
-                rev: "19583eb895ac5762b715841013e5d72910f2ab41"
+                rev: "3077242ec3425a66fd871091888a799f4f24398a"
             }
             caps: [.Env, .Stdio, .Fs]
         }
