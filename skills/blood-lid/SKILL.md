@@ -6,7 +6,7 @@ description: Install, build, test or consume blood-lid in Blood. Use for PNG to 
 # blood-lid
 
 Use the CLI for files or call the library on PNG bytes or a linear luminance
-plane. A consumer needs only Blood 0.0.25, Git and network access for the
+plane. A consumer needs only Blood 0.0.27 ([changelog](https://blood-lang.org/changelog)), Git and network access for the
 first package fetch. The browser, reference implementation and Metal are
 optional.
 
@@ -31,7 +31,7 @@ installer=$(mktemp)
 curl -fsSL https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh -o "$installer"
 less "$installer"
 sh "$installer"
-blood toolchain install 0.0.25
+blood toolchain install 0.0.27
 blood --version
 ```
 
