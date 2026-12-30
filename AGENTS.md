@@ -63,14 +63,14 @@ Dep {
     name: "blood_lid"
     source: .Git {
         url: "https://github.com/rastreus/blood-lid.git"
-        rev: "3077242ec3425a66fd871091888a799f4f24398a"
+        rev: "63bc60052aac1e7cace9e8f6b370c23ee5997909"
     }
     caps: [.Env, .Stdio, .Fs]
 }
 ```
 
 Run `blood pkg lock` in the app. Verify the same full commit and
-`blake3:b9857b76dc8ed6dc1ce50ab90c476bdd58352d879b7267700c36a84db4011a75`
+`blake3:6f0cbddff7e4641d1f14ade97d0aadb8a11b2a8e0ea829faab93823b74c3de30`
 in [package.lock](examples/dots/package.lock). This is the published library
 revision used by both examples. Commit the manifest and generated lock.
 To upgrade, change the full revision, lock again, review the new hash and
