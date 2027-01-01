@@ -4,16 +4,16 @@ Lock {
       name: "blood_lid"
       url: "https://github.com/rastreus/blood-lid.git"
       version: "0.1.0"
-      commit: "63bc60052aac1e7cace9e8f6b370c23ee5997909"
-      hash: "blake3:6f0cbddff7e4641d1f14ade97d0aadb8a11b2a8e0ea829faab93823b74c3de30"
+      commit: "5f7ea6488443a38c728d191ab1352c862e26a227"
+      hash: "blake3:bcd69a7eeb0cff16a22a10949f4ded67217894731a381442b76119c54f0d041f"
       caps: [.Env, .Fs, .Stdio]
     }
     LockedDep {
       name: "bloodkit"
       url: "https://github.com/rastreus/bloodkit.git"
       version: "0.1.0"
-      commit: "b63ff8e7536f5fb9e09ff30ab15d6a7a7e81bab9"
-      hash: "blake3:a49d7bc0161829d0c63909270ba0ee9a56601b23143a76912037fe312daa3116"
+      commit: "35971112acdee7c8fff8ca67fa8ca9a32384d809"
+      hash: "blake3:f99a7b59d3199fe502084abb14a3d554e8439dc1d9b50680081b9e9f551682b5"
       deps: ["objc"]
       caps: [.Env, .Stdio]
       allow_ffi: true

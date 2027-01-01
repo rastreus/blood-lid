@@ -9,7 +9,7 @@ Package {
             name: "blood_lid"
             source: .Git {
                 url: "https://github.com/rastreus/blood-lid.git"
-                rev: "63bc60052aac1e7cace9e8f6b370c23ee5997909"
+                rev: "5f7ea6488443a38c728d191ab1352c862e26a227"
             }
             caps: [.Env, .Stdio, .Fs]
         }
@@ -17,7 +17,7 @@ Package {
             name: "bloodkit"
             source: .Git {
                 url: "https://github.com/rastreus/bloodkit.git"
-                rev: "b63ff8e7536f5fb9e09ff30ab15d6a7a7e81bab9"
+                rev: "35971112acdee7c8fff8ca67fa8ca9a32384d809"
             }
             allow_ffi: true
             caps: [.Env, .Stdio]
