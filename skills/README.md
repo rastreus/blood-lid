@@ -1,6 +1,6 @@
 # Skill versions
 
-Use [blood-lid](blood-lid/SKILL.md) and Blood **0.0.28** ([changelog](https://blood-lang.org/changelog)) for this package.
+Use [blood-lid](blood-lid/SKILL.md) and Blood **0.0.30** ([changelog](https://blood-lang.org/changelog)) for this package.
 
 The two language skills are unchanged copies from
 [Strata at 577127b](https://github.com/rastreus/strata/tree/577127b6341206fd2c90b7b3e4da2c5574cd5f29/skills).

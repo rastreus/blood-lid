@@ -7,7 +7,7 @@ The first picture is Hokusai’s *Under the Wave off Kanagawa* from [The Met](ht
 
 ## Build and run
 
-Use Blood 0.0.28 ([changelog](https://blood-lang.org/changelog)) and Xcode Command Line Tools on an Apple silicon Mac running
+Use Blood 0.0.30 ([changelog](https://blood-lang.org/changelog)) and Xcode Command Line Tools on an Apple silicon Mac running
 macOS 15 or later. From the repository root, run
 
 ```sh
@@ -81,7 +81,7 @@ sh examples/viewer/capture.sh
 ```
 
 The first script checks `viewer.main`, lints the viewer files, runs two unit
-tests and builds the app. Blood 0.0.28’s unscoped check and lint also inspect
+tests and builds the app. Blood 0.0.30’s unscoped check and lint also inspect
 unrelated entry points and unsafe helpers in fetched packages and reject their
 service wiring. The smoke run loads a rectangular PNG and cycles through all
 15 algorithms, six palette settings and all overlay choices over 90 frames.

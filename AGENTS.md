@@ -3,7 +3,7 @@
 One Blood library drives the CLI, Pages and a Mac viewer. Start with the
 [blood-lid skill](skills/blood-lid/SKILL.md) for an independent consumer.
 The [language skills](skills/README.md) retain older installer instructions.
-Use **Blood 0.0.28** ([changelog](https://blood-lang.org/changelog)) here. Leave pushes to Moose after review.
+Use **Blood 0.0.30** ([changelog](https://blood-lang.org/changelog)) here. Leave pushes to Moose after review.
 
 ## Start from an empty directory
 
@@ -19,7 +19,7 @@ blood toolchain list
 ```
 
 If Blood is missing, follow the [installer steps](skills/blood-lid/SKILL.md#start-clean).
-If the pin is missing run `blood toolchain install 0.0.28` and check
+If the pin is missing run `blood toolchain install 0.0.30` and check
 `blood --version` again. Run commands from the root unless shown otherwise.
 
 ```sh
@@ -53,7 +53,7 @@ cmp build/reference.png build/dots.png
 ```
 
 Expect one test and identical files. For a new app keep your own entry point.
-Merge this edge into `deps` in `package.blood`, set `toolchain: "0.0.28"`
+Merge this edge into `deps` in `package.blood`, set `toolchain: "0.0.30"`
 and include `caps: [.Env, .Stdio, .Fs]` on the root too. The package contains
 the CLI, which accounts for the grants. The image functions take no services.
 No FFI, source copies or relative dependency paths are needed.

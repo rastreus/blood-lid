@@ -1,7 +1,7 @@
 Package {
     name: "viewer"
     version: "0.1.0"
-    toolchain: "0.0.28"
+    toolchain: "0.0.30"
     entry: "viewer.main"
     caps: [.Env, .Stdio, .Fs]
     deps: [

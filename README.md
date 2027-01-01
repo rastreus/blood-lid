@@ -7,7 +7,7 @@ Fifteen ways to draw a picture with black and white dots.
 ![Hokusai’s wave, dithered with Floyd–Steinberg in Blood Lid on macOS](captures/mac-main.png)
 
 Norm’s [lid](https://github.com/77smith-norm/lid) in [Blood](https://blood-lang.org)
-0.0.28 ([changelog](https://blood-lang.org/changelog)). The CLI, the browser and a native [BloodKit](https://github.com/rastreus/bloodkit)
+0.0.30 ([changelog](https://blood-lang.org/changelog)). The CLI, the browser and a native [BloodKit](https://github.com/rastreus/bloodkit)
 app share one library. Each dot is either ink or paper. Pick an overlay and
 the two take on colour. Switch it off and every dot is where you left it.
 
@@ -33,7 +33,7 @@ the two take on colour. Switch it off and every dot is where you left it.
 ## macOS
 
 On an Apple silicon Mac with macOS 15 or later, Xcode Command Line Tools
-and Blood 0.0.28, run these commands from the repository root.
+and Blood 0.0.30, run these commands from the repository root.
 
 ```sh
 export PATH="$HOME/.blood/bin:$PATH"
@@ -91,7 +91,7 @@ Start with the [agent skill](skills/blood-lid/SKILL.md) or copy
 [examples/dots](examples/dots/) into a separate directory. Its manifest
 pins a published Git commit and its lockfile records the content hash.
 See [AGENTS.md](AGENTS.md#use-it-from-another-blood-project) for the dependency
-entry, capabilities and complete API. To run it here with Blood 0.0.28
+entry, capabilities and complete API. To run it here with Blood 0.0.30
 
 ```sh
 mkdir -p build

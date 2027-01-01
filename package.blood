@@ -1,7 +1,7 @@
 Package {
     name: "blood_lid"
     version: "0.1.0"
-    toolchain: "0.0.28"
+    toolchain: "0.0.30"
     entry: "blood_lid.main"
     unloaded: ["skills"]
     caps: [.Env, .Stdio, .Fs]
