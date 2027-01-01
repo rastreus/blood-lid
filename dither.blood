@@ -68,10 +68,15 @@ priv fn ordered(mut img: Image, size: u64) {
     for i in 0..size * size {
         matrix.push(rank(i % size, i / size, size).to_f32() / (size * size).to_f32())
     }
+    let w = img.width
+    let mask = size - 1
+    assert size > 0 && (size & mask) == 0
     for y in 0..img.height {
-        for x in 0..img.width {
-            let i = y * img.width + x
-            img.pixels[i] = if img.pixels[i] > matrix[y % size * size + x % size] { 1.0 } else { 0.0 }
+        let row = y * w
+        let mrow = (y & mask) * size
+        for x in 0..w {
+            let i = row + x
+            img.pixels[i] = if img.pixels[i] > matrix[mrow + (x & mask)] { 1.0 } else { 0.0 }
         }
     }
 }

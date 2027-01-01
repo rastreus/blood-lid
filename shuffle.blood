@@ -20,13 +20,18 @@ priv fn maximin(values: [f32], count: u64) -> Vec<f32> {
     while palette.len() < count {
         let last = palette[palette.len() - 1].to_f64()
         let best: u64 = 0
+        let best_dist: f64 = -1.0
         for i in 0..values.len() {
-            distances[i] = std.f64.min(distances[i], std.f64.abs(values[i].to_f64() - last))
-            if distances[i] > distances[best] { best = i }
+            let d = std.f64.min(distances[i], std.f64.abs(values[i].to_f64() - last))
+            distances[i] = d
+            if d > best_dist {
+                best = i
+                best_dist = d
+            }
         }
         palette.push(values[best])
         // Once all samples are represented every update has delta zero.
-        if distances[best] == 0.0 { break }
+        if best_dist == 0.0 { break }
     }
     palette
 }
